@@ -90,13 +90,14 @@ classDiagram
         +tumunuGetirJson() String
     }
 
-    Istasyon "1" -- "0..*" Bisiklet : barındırır
+Istasyon "1" -- "0..*" Bisiklet : barındırır
     Kullanici "1" -- "0..*" KiralamaHareketi : yapar
     Bisiklet "1" -- "0..*" KiralamaHareketi : kiralanır
+```
 
+---
 
-
-📂 Proje Klasör Yapısı
+## 📂 Proje Klasör Yapısı
 
 
 ├── data/                         # Verilerin saklandığı JSON dosyaları
