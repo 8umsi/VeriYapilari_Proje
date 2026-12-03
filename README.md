@@ -99,7 +99,7 @@ Istasyon "1" -- "0..*" Bisiklet : barındırır
 
 ## 📂 Proje Klasör Yapısı
 
-
+```text
 ├── data/                         # Verilerin saklandığı JSON dosyaları
 │   ├── bisikletler.json
 │   ├── istasyonlar.json
@@ -118,6 +118,4 @@ Istasyon "1" -- "0..*" Bisiklet : barındırır
         ├── dogrulama/            # Form giriş doğrulamaları (GirisDogrulama)
         ├── formlar/              # Ana pencere (AnaEkranFormu - main metodu)
         └── paneller/             # Sekme panelleri (Bisiklet, Istasyon, Kiralama, Kullanici, Sorgulama)
-
-
-
+```
