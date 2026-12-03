@@ -11,7 +11,7 @@ public class Kullanici {
     
     // Kullanıcının adı ve soyadı (null yerine boş metin kullanılır)
     public String adSoyad = "";
-    
+           
     // Kullanıcının telefon numarası
     public String telefon = "";
     
