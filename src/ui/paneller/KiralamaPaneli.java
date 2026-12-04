@@ -1,171 +1,222 @@
-package ui.paneller; // Bu dosya arayüz panellerinin bulunduğu pakettedir
+ package ui.paneller; // Kiralama ekranı bu pakette yer alır
 
-// Kiralama, kullanıcı, bisiklet ve istasyon servisleri ile varlık ve Swing kütüphanelerini ekler
-import bal.servisler.BisikletServisi;
-import bal.servisler.IstasyonServisi;
-import bal.servisler.KiralamaServisi;
-import bal.servisler.KullaniciServisi;
-import bal.varliklar.Bisiklet;
-import bal.varliklar.Istasyon;
-import bal.varliklar.Kullanici;
-import bal.veri_baglama.TabloBaglayici;
+import bal.servisler.BisikletServisi; // Bisiklet verileri için servis
+import bal.servisler.IstasyonServisi; // İstasyon verileri için servis
+import bal.servisler.KiralamaServisi; // Kiralama ve iade işlemleri için servis
+import bal.servisler.KullaniciServisi; // Kullanıcı verileri için servis
+import bal.servisler.VeriYapilariYoneticisi; // Stack işlem geçmişine kayıt atmak için
+import bal.varliklar.Bisiklet; // Bisiklet modeli
+import bal.varliklar.Istasyon; // İstasyon modeli
+import bal.varliklar.Kullanici; // Kullanıcı modeli
+import bal.veri_baglama.TabloBaglayici; // Tablo ve ComboBox doldurma yardımcısı
 
-import javax.swing.*;
-import javax.swing.table.DefaultTableModel;
-import java.awt.*;
-import java.util.List;
+import javax.swing.*; // Swing arayüz bileşenleri
+import javax.swing.border.EmptyBorder; // İç boşluk ayarı için
+import javax.swing.table.DefaultTableCellRenderer; // Tablo hücrelerini ortalamak için
+import javax.swing.table.DefaultTableModel; // Tablo modeli
+import java.awt.*; // Layout, renk ve font ayarları
+import java.time.LocalTime; // İşlem saatini almak için
+import java.time.format.DateTimeFormatter; // Saati HH:mm:ss şeklinde yazmak için
+import java.util.List; // Liste kullanımı için
 
-public class KiralamaPaneli extends JPanel { // Bisiklet kiralama ve iade işlemlerinin yapıldığı arayüz paneli
-    // İş mantığını yürüten 4 servis nesnesini oluşturur
+public class KiralamaPaneli extends JPanel { // Bisiklet kiralama ve iade ekranı
+    private static final DateTimeFormatter SAAT_FORMATI = DateTimeFormatter.ofPattern("HH:mm:ss"); // Saat formatı
+
+    // Servis nesnelerini oluşturuyoruz
     private final KiralamaServisi kiralamaServisi = new KiralamaServisi();
     private final KullaniciServisi kullaniciServisi = new KullaniciServisi();
     private final BisikletServisi bisikletServisi = new BisikletServisi();
     private final IstasyonServisi istasyonServisi = new IstasyonServisi();
 
-    // Kiralama ve iade için açılır listeler (ComboBox) ve geçmiş tablosu
-    private JComboBox<Kullanici> cmbKullanici;
-    private JComboBox<Bisiklet> cmbBisiklet;
-    private JComboBox<Istasyon> cmbBaslangicIstasyon;
-    private JComboBox<Bisiklet> cmbIadeBisiklet;
-    private JComboBox<Istasyon> cmbIadeIstasyon;
-    private JTable tablo;
-    private DefaultTableModel model;
+    // Kiralama ve iade kutuları ile hareket tablosu
+    private JComboBox<Kullanici> cmbKullanici; // Kullanıcı seçimi
+    private JComboBox<Bisiklet> cmbBisiklet; // Müsait bisikletler listesi
+    private JComboBox<Istasyon> cmbBaslangicIstasyon; // Bisikletin alınacağı istasyon
+    private JComboBox<Bisiklet> cmbIadeBisiklet; // Kirada olan bisikletler listesi
+    private JComboBox<Istasyon> cmbIadeIstasyon; // İade edilecek istasyon
+    private JTable tablo; // Kiralama geçmişi tablosu
+    private DefaultTableModel model; // Tablo verilerini tutan model
 
-    // Yapıcı metod: Kiralama ve iade formlarını, tabloyu ve olayları (event) kurar
-    public KiralamaPaneli() {
-        setLayout(new BorderLayout(5, 5)); // Ana düzeni BorderLayout yapar
+    public KiralamaPaneli() { // Panel açıldığında arayüzü kuran kurucu metot
+        setLayout(new BorderLayout(12, 12)); // Ana yerleşim düzeni ve boşluklar
+        setBorder(new EmptyBorder(4, 0, 0, 0)); // Üstten hafif boşluk bırakır
 
-        // --- 1. Kiralama Formu (Üstte) ---
-        JPanel kiralaForm = new JPanel(new GridLayout(4, 2, 5, 5));
-        kiralaForm.setBorder(BorderFactory.createTitledBorder("Kiralama")); // Çerçeve başlığı ekler
-        kiralaForm.add(new JLabel("Kullanıcı:"));
-        cmbKullanici = new JComboBox<Kullanici>(); // Kullanıcı seçim kutusu
-        kiralaForm.add(cmbKullanici);
-        kiralaForm.add(new JLabel("Bisiklet (Müsait):"));
-        cmbBisiklet = new JComboBox<Bisiklet>(); // Sadece müsait bisikletlerin listesi
-        kiralaForm.add(cmbBisiklet);
-        kiralaForm.add(new JLabel("Başlangıç İstasyonu:"));
-        cmbBaslangicIstasyon = new JComboBox<Istasyon>(); // Bisikletin alınacağı istasyon
-        kiralaForm.add(cmbBaslangicIstasyon);
-        JButton btnKirala = new JButton("Kirala");
-        kiralaForm.add(new JLabel("")); // Sol hücreyi boş bırakır
-        kiralaForm.add(btnKirala);
+        JPanel ustKartlar = new JPanel(new GridLayout(1, 2, 12, 0)); // Kiralama ve iade kartlarını yan yana koyar
 
-        // --- 2. İade Formu ---
-        JPanel iadeForm = new JPanel(new GridLayout(3, 2, 5, 5));
-        iadeForm.setBorder(BorderFactory.createTitledBorder("İade")); // Çerçeve başlığı ekler
-        iadeForm.add(new JLabel("Kiradaki Bisiklet:"));
-        cmbIadeBisiklet = new JComboBox<Bisiklet>(); // Sadece kirada olan bisikletlerin listesi
-        iadeForm.add(cmbIadeBisiklet);
-        iadeForm.add(new JLabel("İade İstasyonu:"));
-        cmbIadeIstasyon = new JComboBox<Istasyon>(); // Bisikletin bırakılacağı istasyon
-        iadeForm.add(cmbIadeIstasyon);
-        JButton btnIade = new JButton("İade Et");
-        iadeForm.add(new JLabel("")); // Sol hücreyi boş bırakır
-        iadeForm.add(btnIade);
+        // Kiralama kartı
+        JPanel kiralaKarti = new JPanel(new BorderLayout(0, 10)); // Kiralama alanı için kart paneli
+        kiralaKarti.setBorder(BorderFactory.createCompoundBorder( // İnce çerçeve ve iç boşluk ekler
+            BorderFactory.createLineBorder(new Color(128, 128, 128, 60), 1, true),
+            new EmptyBorder(12, 14, 12, 14)
+        ));
+        JLabel lblKiralaBaslik = new JLabel("Yeni Kiralama Başlat"); // Kiralama kartı başlığı
+        lblKiralaBaslik.setFont(new Font("Segoe UI", Font.BOLD, 14)); // Başlığı kalın yapar
+        kiralaKarti.add(lblKiralaBaslik, BorderLayout.NORTH); // Başlığı üste ekler
 
-        // Kiralama ve iade formlarını alt alta üst bölgeye yerleştirir
-        JPanel ust = new JPanel(new GridLayout(2, 1, 5, 5));
-        ust.add(kiralaForm);
-        ust.add(iadeForm);
-        add(ust, BorderLayout.NORTH);
+        JPanel kiralaForm = new JPanel(new GridLayout(3, 2, 8, 8)); // 3 satır 2 sütun kiralama formu
+        kiralaForm.add(new JLabel("Kullanıcı:")); // Kullanıcı etiketi
+        cmbKullanici = new JComboBox<>(); // Kullanıcı açılır listesi
+        kiralaForm.add(cmbKullanici); // Kutuyu forma ekler
 
-        // Kiralama hareketlerinin listeleneceği tabloyu orta kısma ekler
-        tablo = new JTable();
-        add(new JScrollPane(tablo), BorderLayout.CENTER);
+        kiralaForm.add(new JLabel("Bisiklet (Müsait):")); // Müsait bisiklet etiketi
+        cmbBisiklet = new JComboBox<>(); // Müsait bisiklet açılır listesi
+        kiralaForm.add(cmbBisiklet); // Kutuyu forma ekler
 
-        // Alt kısma listeleri ve tabloyu tazeleyen "Yenile" butonunu ekler
-        JButton btnYenile = new JButton("Yenile");
-        JPanel alt = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        alt.add(btnYenile);
-        add(alt, BorderLayout.SOUTH);
+        kiralaForm.add(new JLabel("Başlangıç İstasyonu:")); // Başlangıç istasyonu etiketi
+        cmbBaslangicIstasyon = new JComboBox<>(); // İstasyon açılır listesi
+        kiralaForm.add(cmbBaslangicIstasyon); // Kutuyu forma ekler
+        kiralaKarti.add(kiralaForm, BorderLayout.CENTER); // Formu kartın ortasına yerleştirir
 
-        // Buton tıklama olaylarını ilgili metodlara bağlar
-        btnKirala.addActionListener(e -> kirala());
-        btnIade.addActionListener(e -> iade());
-        btnYenile.addActionListener(e -> yenile());
+        JButton btnKirala = new JButton("Kirala"); // Kiralama işlemini başlatan buton
+        btnKirala.putClientProperty("JButton.buttonType", "default"); // Vurgulu buton görünümü verir
+        kiralaKarti.add(btnKirala, BorderLayout.SOUTH); // Butonu kartın altına ekler
 
-        // Müsait bisiklet seçildiğinde, o bisikletin bulunduğu istasyonu otomatik seçer
+        // İade kartı
+        JPanel iadeKarti = new JPanel(new BorderLayout(0, 10)); // İade alanı için kart paneli
+        iadeKarti.setBorder(BorderFactory.createCompoundBorder( // Çerçeve ve iç boşluk ekler
+            BorderFactory.createLineBorder(new Color(128, 128, 128, 60), 1, true),
+            new EmptyBorder(12, 14, 12, 14)
+        ));
+        JLabel lblIadeBaslik = new JLabel("Bisiklet İade Al"); // İade kartı başlığı
+        lblIadeBaslik.setFont(new Font("Segoe UI", Font.BOLD, 14)); // Başlığı kalın yapar
+        iadeKarti.add(lblIadeBaslik, BorderLayout.NORTH); // Başlığı üste ekler
+
+        JPanel iadeForm = new JPanel(new GridLayout(3, 2, 8, 8)); // 3 satır 2 sütun iade formu
+        iadeForm.add(new JLabel("Kiradaki Bisiklet:")); // Kiradaki bisiklet etiketi
+        cmbIadeBisiklet = new JComboBox<>(); // Kiradaki bisiklet listesi
+        iadeForm.add(cmbIadeBisiklet); // Kutuyu forma ekler
+
+        iadeForm.add(new JLabel("İade İstasyonu:")); // İade istasyonu etiketi
+        cmbIadeIstasyon = new JComboBox<>(); // İade istasyonu listesi
+        iadeForm.add(cmbIadeIstasyon); // Kutuyu forma ekler
+
+        iadeForm.add(new JLabel("")); // Kiralama kartı ile aynı hizada kalması için boş alan
+        iadeForm.add(new JLabel("")); // İkinci boş hücre
+        iadeKarti.add(iadeForm, BorderLayout.CENTER); // Formu kartın ortasına koyar
+
+        JButton btnIade = new JButton("İade Et"); // İade işlemini tamamlayan buton
+        iadeKarti.add(btnIade, BorderLayout.SOUTH); // Butonu kartın altına ekler
+
+        ustKartlar.add(kiralaKarti); // Sol tarafa kiralama kartını ekler
+        ustKartlar.add(iadeKarti); // Sağ tarafa iade kartını ekler
+        add(ustKartlar, BorderLayout.NORTH); // İki kartı ekranın üstüne koyar
+
+        // Alt kısımdaki hareket tablosu alanı
+        JPanel tabloAlani = new JPanel(new BorderLayout(0, 8)); // Tablo ve başlığı tutan panel
+        JPanel tabloUst = new JPanel(new BorderLayout()); // Başlık ve yenile butonunu yan yana tutar
+        JLabel lblTabloBaslik = new JLabel("Kiralama ve İade Hareketleri"); // Tablo başlığı
+        lblTabloBaslik.setFont(new Font("Segoe UI", Font.BOLD, 14)); // Kalın yazı tipi
+        JButton btnYenile = new JButton("Listeleri Yenile"); // Manuel yenileme butonu
+        tabloUst.add(lblTabloBaslik, BorderLayout.WEST); // Başlığı sola koyar
+        tabloUst.add(btnYenile, BorderLayout.EAST); // Yenile butonunu sağa koyar
+
+        tablo = new JTable(); // Hareket tablosunu oluşturur
+        tablo.setSelectionMode(ListSelectionModel.SINGLE_SELECTION); // Tek satır seçimine izin verir
+        tablo.getTableHeader().setFont(new Font("Segoe UI", Font.BOLD, 13)); // Sütun başlıklarını kalın yapar
+        JScrollPane scroll = new JScrollPane(tablo); // Kaydırma çubuğu ekler
+        scroll.setBorder(BorderFactory.createLineBorder(new Color(128, 128, 128, 60), 1, true)); // İnce kenarlık
+
+        tabloAlani.add(tabloUst, BorderLayout.NORTH); // Tablo üst çubuğunu ekler
+        tabloAlani.add(scroll, BorderLayout.CENTER); // Tabloyu ortaya yerleştirir
+        add(tabloAlani, BorderLayout.CENTER); // Tablo alanını ana panele ekler
+
+        // Buton olaylarını bağlıyoruz
+        btnKirala.addActionListener(e -> kirala()); // Kirala butonuna tıklanınca kirala() çalışır
+        btnIade.addActionListener(e -> iade()); // İade butonuna tıklanınca iade() çalışır
+        btnYenile.addActionListener(e -> yenile()); // Yenile butonuna tıklanınca listeler güncellenir
+
+        // Bisiklet seçilince bulunduğu istasyonu otomatik olarak seçer
         cmbBisiklet.addActionListener(e -> {
-            Bisiklet b = (Bisiklet) cmbBisiklet.getSelectedItem();
-            if (b != null) {
-                for (int i = 0; i < cmbBaslangicIstasyon.getItemCount(); i++) {
-                    Istasyon st = cmbBaslangicIstasyon.getItemAt(i);
-                    if (st.id == b.bulunduguIstasyonId) { // İstasyon ID eşleşirse
-                        cmbBaslangicIstasyon.setSelectedIndex(i); // Otomatik seç
-                        return;
+            Bisiklet b = (Bisiklet) cmbBisiklet.getSelectedItem(); // Seçilen bisikleti alır
+            if (b != null) { // Bisiklet seçiliyse istasyonunu bulur
+                for (int i = 0; i < cmbBaslangicIstasyon.getItemCount(); i++) { // İstasyonları gezer
+                    Istasyon st = cmbBaslangicIstasyon.getItemAt(i); // Sıradaki istasyonu alır
+                    if (st.id == b.bulunduguIstasyonId) { // ID uyuşuyorsa otomatik seçer
+                        cmbBaslangicIstasyon.setSelectedIndex(i);
+                        return; // Bulunca döngüden çıkar
                     }
                 }
             }
         });
 
-        yenile(); // Panel açıldığında tüm listeleri ve tabloyu doldurur
+        yenile(); // Açılışta tüm listeleri ve tabloyu doldurur
     }
 
-    // Tüm açılır kutuları ve kiralama tablosunu güncel verilerle yeniler
-    private void yenile() {
-        // Kullanıcı listesini doldurur
-        TabloBaglayici.kullaniciComboBoxDoldur(cmbKullanici, kullaniciServisi.tumKullanicilariGetir());
+    // Sekmeye geçildiğinde otomatik çağrılır, tüm listeleri ve tabloyu yeniler
+    public void yenile() {
+        TabloBaglayici.kullaniciComboBoxDoldur(cmbKullanici, kullaniciServisi.tumKullanicilariGetir()); // Kullanıcıları doldurur
 
-        // Sadece durumu "Müsait" olan (ve silinmemiş) bisikletleri kiralama kutusuna ekler
-        cmbBisiklet.removeAllItems();
-        List<Bisiklet> tumB = bisikletServisi.tumBisikletleriGetir();
-        for (Bisiklet b : tumB) {
-            if (b.silindiMi == true) continue;
-            if ("Müsait".equals(b.durum)) cmbBisiklet.addItem(b);
+        List<Bisiklet> tumB = bisikletServisi.tumBisikletleriGetir(); // Tüm bisikletleri getirir
+
+        cmbBisiklet.removeAllItems(); // Önceki müsait bisiklet listesini temizler
+        for (Bisiklet b : tumB) { // Sadece silinmemiş ve müsait olanları ekler
+            if (b.silindiMi) continue; // Silinmişse geçer
+            if ("Müsait".equals(b.durum)) cmbBisiklet.addItem(b); // Müsaitse listeye ekler
         }
 
-        // Sadece durumu "Kirada" olan (ve silinmemiş) bisikletleri iade kutusuna ekler
-        cmbIadeBisiklet.removeAllItems();
-        for (Bisiklet b : tumB) {
-            if (b.silindiMi == true) continue;
-            if ("Kirada".equals(b.durum)) cmbIadeBisiklet.addItem(b);
+        cmbIadeBisiklet.removeAllItems(); // Önceki kiradaki bisiklet listesini temizler
+        for (Bisiklet b : tumB) { // Sadece silinmemiş ve kirada olanları ekler
+            if (b.silindiMi) continue; // Silinmişse geçer
+            if ("Kirada".equals(b.durum)) cmbIadeBisiklet.addItem(b); // Kiradaysa iade listesine ekler
         }
 
-        // Başlangıç ve iade istasyon kutularını doldurur
-        List<Istasyon> istler = istasyonServisi.tumIstasyonlariGetir();
-        TabloBaglayici.istasyonComboBoxDoldur(cmbBaslangicIstasyon, istler);
-        TabloBaglayici.istasyonComboBoxDoldur(cmbIadeIstasyon, istler);
+        List<Istasyon> istler = istasyonServisi.tumIstasyonlariGetir(); // Tüm istasyonları alır
+        TabloBaglayici.istasyonComboBoxDoldur(cmbBaslangicIstasyon, istler); // Başlangıç istasyonlarını doldurur
+        TabloBaglayici.istasyonComboBoxDoldur(cmbIadeIstasyon, istler); // İade istasyonlarını doldurur
 
-        // Kiralama hareketleri tablosunu günceller
-        model = TabloBaglayici.kiralamaTablosuOlustur(kiralamaServisi.tumHareketleriGetir());
-        tablo.setModel(model);
+        model = TabloBaglayici.kiralamaTablosuOlustur(kiralamaServisi.tumHareketleriGetir()); // Hareket tablosunu oluşturur
+        tablo.setModel(model); // Modeli tabloya bağlar
+        tabloHucresiniOrtala(); // Tablo verilerini başlıkların altına ortalar
     }
 
-    // Seçilen kullanıcı, müsait bisiklet ve istasyon ile kiralama işlemini başlatır
+    // Tablodaki tüm sütunları yatayda ortalar
+    private void tabloHucresiniOrtala() {
+        DefaultTableCellRenderer ortali = new DefaultTableCellRenderer(); // Ortalama nesnesi oluşturur
+        ortali.setHorizontalAlignment(SwingConstants.CENTER); // Metni ortaya hizalar
+        for (int i = 0; i < tablo.getColumnCount(); i++) { // Her sütuna tek tek uygular
+            tablo.getColumnModel().getColumn(i).setCellRenderer(ortali);
+        }
+    }
+
+    // Seçilen kullanıcı ve bisiklet ile kiralama işlemini yapar
     private void kirala() {
-        Kullanici k = (Kullanici) cmbKullanici.getSelectedItem();
-        Bisiklet b = (Bisiklet) cmbBisiklet.getSelectedItem();
-        Istasyon st = (Istasyon) cmbBaslangicIstasyon.getSelectedItem();
+        Kullanici k = (Kullanici) cmbKullanici.getSelectedItem(); // Seçili kullanıcıyı alır
+        Bisiklet b = (Bisiklet) cmbBisiklet.getSelectedItem(); // Seçili bisikleti alır
+        Istasyon st = (Istasyon) cmbBaslangicIstasyon.getSelectedItem(); // Seçili istasyonu alır
         if (k == null || b == null || st == null) { // Eksik seçim varsa uyarır
-            JOptionPane.showMessageDialog(this, "Tüm alanları seçin.");
-            return;
+            JOptionPane.showMessageDialog(this, "Lütfen tüm kiralama alanlarını seçin.");
+            return; // İşlemi durdurur
         }
         boolean ok = kiralamaServisi.kirala(k.id, b.bisikletKodu, st.id); // Servis üzerinden kiralar
-        if (!ok) {
-            JOptionPane.showMessageDialog(this, "Kiralama başarısız.");
-        } else {
+        if (!ok) { // Kiralama yapılamadıysa bilgi verir
+            JOptionPane.showMessageDialog(this, "Kiralama işlemi başarısız oldu.");
+        } else { // Başarılıysa Stack geçmişine saatli kayıt atar
+            String saat = LocalTime.now().format(SAAT_FORMATI); // Anlık saati alır
+            VeriYapilariYoneticisi.islemEkle("[" + saat + "] Kiralama: " + b.bisikletKodu + " -> " + k.adSoyad);
             JOptionPane.showMessageDialog(this, "Kiralama başarılı.");
         }
         yenile(); // Listeleri ve tabloyu günceller
     }
 
-    // Kiradaki bisikleti seçilen istasyona iade eder
+    // Kiradaki bisikleti seçilen istasyona geri teslim alır
     private void iade() {
-        Bisiklet b = (Bisiklet) cmbIadeBisiklet.getSelectedItem();
-        Istasyon st = (Istasyon) cmbIadeIstasyon.getSelectedItem();
+        Bisiklet b = (Bisiklet) cmbIadeBisiklet.getSelectedItem(); // İade edilecek bisikleti alır
+        Istasyon st = (Istasyon) cmbIadeIstasyon.getSelectedItem(); // İade istasyonunu alır
         if (b == null || st == null) { // Eksik seçim varsa uyarır
-            JOptionPane.showMessageDialog(this, "Tüm alanları seçin.");
-            return;
+            JOptionPane.showMessageDialog(this, "Lütfen iade edilecek bisikleti ve istasyonu seçin.");
+            return; // İşlemi durdurur
         }
-        if (st.mevcutBisikletSayisi >= st.kapasite) { // İstasyon doluysa iadeyi engeller
-            JOptionPane.showMessageDialog(this, "İstasyon dolu, iade edilemez.");
-            return;
+        Istasyon guncelSt = istasyonServisi.idIleGetir(st.id); // İstasyonun güncel doluluk bilgisini alır
+        if (guncelSt.mevcutBisikletSayisi >= guncelSt.kapasite) { // İstasyon doluysa iadeyi engeller
+            JOptionPane.showMessageDialog(this, "Seçilen istasyon dolu (" + guncelSt.mevcutBisikletSayisi + "/" + guncelSt.kapasite + "), iade edilemez.");
+            return; // İşlemi durdurur
         }
-        boolean ok = kiralamaServisi.iadeEt(b.bisikletKodu, st.id); // Servis üzerinden iade eder
-        if (!ok) {
-            JOptionPane.showMessageDialog(this, "İade başarısız.");
-        } else {
+        boolean ok = kiralamaServisi.iadeEt(b.bisikletKodu, st.id); // Servis üzerinden iade işlemini yapar
+        if (!ok) { // İade başarısız olursa uyarır
+            JOptionPane.showMessageDialog(this, "İade işlemi başarısız oldu.");
+        } else { // Başarılıysa Stack geçmişine saatli kayıt atar
+            String saat = LocalTime.now().format(SAAT_FORMATI); // Anlık saati alır
+            VeriYapilariYoneticisi.islemEkle("[" + saat + "] İade: " + b.bisikletKodu + " -> " + guncelSt.istasyonAdi);
             JOptionPane.showMessageDialog(this, "İade başarılı.");
         }
         yenile(); // Listeleri ve tabloyu günceller

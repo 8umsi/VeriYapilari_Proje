@@ -1,40 +1,39 @@
-package ui.dogrulama; // Bu dosya kullanıcı girişlerini doğrulama paketindedir
+ package ui.dogrulama; // Bu dosya giriş doğrulama araçlarının bulunduğu pakettedir
 
-public class GirisDogrulama { // Arayüzden (UI) girilen verilerin geçerliliğini kontrol eden yardımcı sınıf
+import javax.swing.JTextField; // Metin giriş kutusu (JTextField) bileşenini içe aktarır
+import javax.swing.text.AbstractDocument; // Metin kutusunun belge yapısına erişmek için içe aktarır
+import javax.swing.text.AttributeSet; // Yazı biçimlendirme özelliklerini tutan sınıfı içe aktarır
+import javax.swing.text.BadLocationException; // Geçersiz metin konumu hatasını yakalamak için içe aktarır
+import javax.swing.text.DocumentFilter; // Yazılan karakterleri anlık olarak filtreleyen sınıfı içe aktarır
 
-    // Verilen metnin null veya sadece boşluktan oluşup oluşmadığını kontrol eder
-    public static boolean bosMu(String deger) {
-        return deger == null || deger.trim().equals(""); // Boşsa true, doluysa false döner
+public class GirisDogrulama { // Tüm ekranlarda ortak kullanılan doğrulama ve karakter sınırı sınıfı
+
+    // Verilen metnin boş veya sadece boşluklardan oluşup oluşmadığını kontrol eder
+    public static boolean zorunluAlanDoluMu(String metin) {
+        return metin != null && !metin.trim().isEmpty(); // Metin null değilse ve boşluklar silinince boş kalmıyorsa true döner
     }
 
-    // Birden fazla zorunlu alanın hepsinin dolu olup olmadığını kontrol eder (varargs)
-    public static boolean zorunluAlanDoluMu(String... alanlar) {
-        if (alanlar == null) return false; // Hiç alan gönderilmediyse false döner
-        for (String a : alanlar) { // Gönderilen tüm alanları tek tek gezer
-            if (bosMu(a)) return false; // Biri bile boşsa geçersiz sayar ve false döner
-        }
-        return true; // Tüm alanlar doluysa true döner
-    }
+    // Herhangi bir metin kutusuna maksimum karakter sınırı ve isteğe bağlı sadece rakam kuralı ekler
+    public static void karakterSiniriEkle(JTextField alan, int maxUzunluk, boolean sadeceRakam) {
+        ((AbstractDocument) alan.getDocument()).setDocumentFilter(new DocumentFilter() { // Metin kutusuna anlık karakter filtresi bağlar
 
-    // Sayının geçerli olup olmadığını kontrol eder (-1 geçersiz/seçilmemiş kabul edilir)
-    public static boolean sayiGecerliMi(int deger) {
-        return deger != -1; // -1 değilse geçerlidir (true)
-    }
+            @Override
+            public void insertString(FilterBypass fb, int offset, String text, AttributeSet attr) throws BadLocationException {
+                replace(fb, offset, 0, text, attr); // Tüm metin ekleme işlemlerini tek noktadan kontrol etmek için replace metoduna yönlendirir
+            }
 
-    // Sayının sıfırdan büyük (pozitif) olup olmadığını kontrol eder
-    public static boolean pozitifMi(int deger) {
-        return deger > 0; // Pozitifse true döner
-    }
-
-    // İstasyon kapasitesinin negatif olmamasını (0 veya daha büyük) kontrol eder
-    public static boolean kapasiteGecerliMi(int kapasite) {
-        return kapasite >= 0; // 0 veya büyükse geçerlidir (true)
-    }
-
-    // Telefon numarasının geçerliliğini kontrol eder
-    public static boolean telefonGecerliMi(String telefon) {
-        if (bosMu(telefon)) return false; // Telefon boşsa geçersizdir
-        String rakam = telefon.replaceAll("[^0-9]", ""); // Rakam dışındaki tüm karakterleri (boşluk, tire vb.) temizler
-        return rakam.length() >= 10; // Kalan rakam sayısı en az 10 ise geçerlidir (true)
+            @Override
+            public void replace(FilterBypass fb, int offset, int length, String text, AttributeSet attrs) throws BadLocationException {
+                if (text == null) return; // Gelen metin boş (null) ise hiçbir işlem yapmadan çıkar
+                String temiz = sadeceRakam ? text.replaceAll("\\D", "") : text; // Sadece rakam modu açıksa rakam dışındaki tüm karakterleri siler
+                int mevcutUzunluk = fb.getDocument().getLength() - length; // Değiştirilecek kısım hariç kutudaki mevcut karakter sayısını hesaplar
+                int kalanYer = maxUzunluk - mevcutUzunluk; // Sınıra ulaşmadan yazılabilecek kalan karakter hakkını bulur
+                if (kalanYer <= 0) return; // Kalan karakter hakkı bittiyse yeni harf veya rakam yazılmasını engeller
+                if (temiz.length() > kalanYer) { // Yapıştırılan metin kalan karakter hakkından uzunsa kontrol eder
+                    temiz = temiz.substring(0, kalanYer); // Sınırı aşan fazla karakterleri keser
+                }
+                super.replace(fb, offset, length, temiz, attrs); // Kurallara uyan temizlenmiş metni kutuya yazar
+            }
+        });
     }
 }

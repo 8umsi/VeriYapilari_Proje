@@ -6,6 +6,10 @@ package bal.varliklar;
 - Açıklama: NullPointerException hatalarını önlemek için null yerine varsayılan değerler kullanılır.
  */
 public class Bisiklet {
+
+
+    public String sonIslemZamani; // Bisiklete yapılan son işlemin tarih ve saatini tutar
+
     // Bisikletin veritabanındaki benzersiz kimliği (-1: henüz kaydedilmemiş yeni bisiklet)
     public int id = -1;
     
