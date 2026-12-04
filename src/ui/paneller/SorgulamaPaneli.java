@@ -68,7 +68,7 @@ public class SorgulamaPaneli extends JPanel { // Modern tasarımlı raporlama ve
 
         // 2. Satır: Hazır Rapor ve PriorityQueue (Max-Heap) Butonları
         JPanel butonSatiri = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
-        JButton btnEnCok = new JButton("En Çok Kiralananlar (PriorityQueue)"); // Max-Heap sıralama butonu
+        JButton btnEnCok = new JButton("En Çok Kiralananlar"); // Max-Heap sıralama butonu
         btnEnCok.putClientProperty("JButton.buttonType", "default"); // Ana vurgu butonu görünümü verir
         JButton btnBosYer = new JButton("Boş Yeri Olan İstasyonlar");
         JButton btnBakim = new JButton("Bakımdaki Bisikletler");
