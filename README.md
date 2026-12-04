@@ -45,71 +45,46 @@ Bu proje, şehir içi bisiklet kiralama ve istasyon yönetim süreçlerini masa�
 
 ## 🏗️ Temel Sınıf Taslağı (UML Diyagramı)
 
-```mermaid
-classDiagram
-    class Istasyon {
-        +int id
-        +String istasyonAdi
-        +int kapasite
-        +int mevcutBisikletSayisi
-        +boolean silindiMi
-        +bosYerSayisiHesapla() int
-    }
+```text
++-----------------------------------+       +-----------------------------------+
+|             Bisiklet              |       |             Istasyon              |
++-----------------------------------+       +-----------------------------------+
+| + id: int                         |       | + id: int                         |
+| + bisikletKodu: String            |       | + istasyonAdi: String             |
+| + modelBilgisi: String            |       | + kapasite: int                   |
+| + durum: String                   |       | + mevcutBisikletSayisi: int       |
+| + bulunduguIstasyonId: int        |       | + silindiMi: boolean              |
+| + kiralanmaSayisi: int            |       +-----------------------------------+
+| + sonIslemZamani: String          |       | + bosYerSayisiHesapla(): int      |
+| + silindiMi: boolean              |       +-----------------------------------+
++-----------------------------------+
 
-    class Bisiklet {
-        +int id
-        +String bisikletKodu
-        +String modelBilgisi
-        +String durum
-        +int bulunduguIstasyonId
-        +int kiralanmaSayisi
-        +String sonIslemZamani
-        +boolean silindiMi
-    }
++-----------------------------------+       +-----------------------------------+
+|             Kullanici             |       |      VeriYapilariYoneticisi       |
++-----------------------------------+       +-----------------------------------+
+| + id: int                         |       | - bisikletHaritasi: Map           |
+| + adSoyad: String                 |       | - bakimKuyrugu: Queue             |
+| + telefon: String                 |       | - sonIslemler: Stack              |
+| + silindiMi: boolean              |       +-----------------------------------+
++-----------------------------------+       | + haritayiGuncelle(List): void    |
+                                            | + kodIleHizliAra(String): Bisiklet|
++-----------------------------------+       | + bakimKuyrugunaEkle(Bisiklet)    |
+|         KiralamaHareketi          |       | + siradakiBakimiAl(): Bisiklet    |
++-----------------------------------+       | + islemEkle(String): void         |
+| + id: int                         |       | + sonIslemleriGetir(): List       |
+| + bisikletKodu: String            |       | + enCokKiralananlariGetir(): List |
+| + kullaniciId: int                |       +-----------------------------------+
+| + baslangicIstasyonId: int        |
+| + iadeIstasyonId: int             |
+| + aktifMi: boolean                |
+| + silindiMi: boolean              |
++-----------------------------------+
 
-    class Kullanici {
-        +int id
-        +String adSoyad
-        +String telefon
-        +boolean silindiMi
-    }
-
-    class KiralamaHareketi {
-        +int id
-        +String bisikletKodu
-        +int kullaniciId
-        +int baslangicIstasyonId
-        +int iadeIstasyonId
-        +boolean aktifMi
-        +boolean silindiMi
-    }
-
-    class VeriYapilariYoneticisi {
-        -Map~String, Bisiklet~ bisikletHaritasi
-        -Queue~Bisiklet~ bakimKuyrugu
-        -Stack~String~ sonIslemler
-        +haritayiGuncelle(List~Bisiklet~) void
-        +kodIleHizliAra(String) Bisiklet
-        +bakimKuyrugunaEkle(Bisiklet) void
-        +siradakiBakimiAl() Bisiklet
-        +islemEkle(String) void
-        +sonIslemleriGetir() List~String~
-        +enCokKiralananlariGetir() List~Bisiklet~
-    }
-
-    class JsonDosyaYoneticisi {
-        -String dosyaYolu
-        +ekle(String json) int
-        +guncelle(String json) boolean
-        +sil(int id) boolean
-        +tumunuGetirJson() String
-    }
-
-    Istasyon "1" -- "0..*" Bisiklet : barındırır
-    Kullanici "1" -- "0..*" KiralamaHareketi : yapar
-    Bisiklet "1" -- "0..*" KiralamaHareketi : kiralanır
-    VeriYapilariYoneticisi --> Bisiklet : yönetir
-
+İlişkiler:
+- Istasyon (1) ---- (0..*) Bisiklet         [barındırır]
+- Kullanici (1) --- (0..*) KiralamaHareketi [yapar]
+- Bisiklet (1) ---- (0..*) KiralamaHareketi [kiralanır]
+- VeriYapilariYoneticisi --> Bisiklet       [yönetir]
 
 📂 Proje Klasör Yapısı
 
@@ -134,4 +109,4 @@ classDiagram
         ├── dogrulama/            # Form giriş doğrulamaları (GirisDogrulama)
         ├── formlar/              # Ana pencere ve canlı saat/tema (AnaEkranFormu)
         └── paneller/             # Sekme panelleri (Bisiklet, Istasyon, Kiralama, Kullanici, Sorgulama)
-        
+
